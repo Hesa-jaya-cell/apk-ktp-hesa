@@ -184,18 +184,27 @@ class MainActivity : AppCompatActivity() {
         recognizer.process(image)
             .addOnSuccessListener { visionText ->
                 val teks = visionText.text
-                val regexNik = Regex("""\b\d{16}\b""").find(teks)
-                if (regexNik != null) {
-                    etNik.setText(regexNik.value)
+                val angkaBersih = teks.replace(Regex("(?<=\\d)\\s+(?=\\d)"), "")
+                val matchNik = Regex("""\b\d{16}\b""").find(angkaBersih)
+                if (matchNik != null) {
+                    etNik.setText(matchNik.value)
                 }
-                val barisNama = teks.lines().firstOrNull {
-                    it.trim().startsWith("Nama", ignoreCase = true)
+
+                val barisList = teks.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                val idxNama = barisList.indexOfFirst {
+                    it.startsWith("Nama", ignoreCase = true) || it.equals("Nama", ignoreCase = true)
                 }
-                if (barisNama != null) {
-                    val bersih = barisNama.replace(Regex("(?i)^nama\\s*[:\\-]?\\s*"), "").trim()
-                    if (bersih.isNotEmpty()) etNama.setText(bersih)
+                if (idxNama != -1) {
+                    val barisSama = barisList[idxNama]
+                    val setelahTitikDua = barisSama.substringAfter(":", "").trim()
+                    if (setelahTitikDua.length >= 2) {
+                        etNama.setText(setelahTitikDua)
+                    } else if (idxNama + 1 < barisList.size) {
+                        etNama.setText(barisList[idxNama + 1])
+                    }
                 }
-                Toast.makeText(this, "OCR selesai, cek NIK & Nama", Toast.LENGTH_SHORT).show()
+
+                Toast.makeText(this, "OCR selesai, periksa NIK & Nama", Toast.LENGTH_SHORT).show()
             }
             .addOnFailureListener {
                 Toast.makeText(this, "OCR gagal, silakan ketik manual", Toast.LENGTH_SHORT).show()
